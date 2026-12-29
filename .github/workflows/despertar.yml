@@ -1,0 +1,28 @@
+# Visita SOBREMESA cada 10 minutos para que el plan gratis de Render no la duerma.
+name: despertar
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+    # una vez al mes deja constancia, porque GitHub apaga los horarios de repos sin actividad en 60 días
+    - cron: '17 4 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS -m 90 --retry 3 --retry-delay 10 https://sobremesa-df9l.onrender.com/health
+  constancia:
+    if: github.event.schedule == '17 4 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u > ultima-visita.txt
+          git config user.name despertador
+          git config user.email despertador@users.noreply.github.com
+          git add ultima-visita.txt
+          git commit -m "Sigo despierto"
+          git push
